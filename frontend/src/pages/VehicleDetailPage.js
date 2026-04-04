@@ -21,10 +21,17 @@ export default function VehicleDetailPage() {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
     vehicleAPI.getById(id).then(r => {
-      setVehicle(r.data);
-      setLoading(false);
-    }).catch(() => setLoading(false));
+      if (!cancelled) {
+        setVehicle(r.data);
+        setLoading(false);
+      }
+    }).catch(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
   }, [id]);
 
   const formatPrice = (p) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(p);
@@ -99,7 +106,7 @@ export default function VehicleDetailPage() {
                 <div className="flex gap-2 p-4">
                   {vehicle.images.map((img, i) => (
                     <button
-                      key={i}
+                      key={`thumb-${img}-${i}`}
                       onClick={() => setActiveImage(i)}
                       className={`w-20 h-14 rounded-sm overflow-hidden border-2 transition-all ${
                         i === activeImage ? 'border-red-600' : 'border-slate-200 hover:border-slate-400'

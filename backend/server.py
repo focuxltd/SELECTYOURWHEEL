@@ -307,6 +307,48 @@ async def refresh_token(request: Request, response: Response):
 
 # ---------- VEHICLE ROUTES ----------
 
+def _build_search_query(make, model, min_price, max_price, min_year, max_year, fuel_type, transmission, location, body_type):
+    """Build MongoDB query dict from search parameters."""
+    query = {}
+    if make:
+        query["make"] = {"$regex": make, "$options": "i"}
+    if model:
+        query["model"] = {"$regex": model, "$options": "i"}
+    price_filter = {}
+    if min_price is not None:
+        price_filter["$gte"] = min_price
+    if max_price is not None:
+        price_filter["$lte"] = max_price
+    if price_filter:
+        query["price"] = price_filter
+    year_filter = {}
+    if min_year != None:
+        year_filter["$gte"] = min_year
+    if max_year != None:
+        year_filter["$lte"] = max_year
+    if year_filter:
+        query["year"] = year_filter
+    if fuel_type:
+        query["fuel_type"] = {"$regex": fuel_type, "$options": "i"}
+    if transmission:
+        query["transmission"] = {"$regex": transmission, "$options": "i"}
+    if location:
+        query["location"] = {"$regex": location, "$options": "i"}
+    if body_type:
+        query["body_type"] = {"$regex": body_type, "$options": "i"}
+    return query
+
+def _get_sort_order(sort_by):
+    """Resolve sort key to MongoDB sort specification."""
+    sort_map = {
+        "newest": [("year", -1)],
+        "oldest": [("year", 1)],
+        "price_low": [("price", 1)],
+        "price_high": [("price", -1)],
+        "mileage_low": [("mileage", 1)],
+    }
+    return sort_map.get(sort_by, [("created_at", -1)])
+
 @api_router.get("/vehicles")
 async def search_vehicles(
     make: Optional[str] = None,
@@ -323,45 +365,9 @@ async def search_vehicles(
     page: int = 1,
     limit: int = 12,
 ):
-    query = {}
-    if make:
-        query["make"] = {"$regex": make, "$options": "i"}
-    if model:
-        query["model"] = {"$regex": model, "$options": "i"}
-    if min_price is not None or max_price is not None:
-        query["price"] = {}
-        if min_price is not None:
-            query["price"]["$gte"] = min_price
-        if max_price is not None:
-            query["price"]["$lte"] = max_price
-        if not query["price"]:
-            del query["price"]
-    if min_year is not None or max_year is not None:
-        query["year"] = {}
-        if min_year is not None:
-            query["year"]["$gte"] = min_year
-        if max_year is not None:
-            query["year"]["$lte"] = max_year
-        if not query["year"]:
-            del query["year"]
-    if fuel_type:
-        query["fuel_type"] = {"$regex": fuel_type, "$options": "i"}
-    if transmission:
-        query["transmission"] = {"$regex": transmission, "$options": "i"}
-    if location:
-        query["location"] = {"$regex": location, "$options": "i"}
-    if body_type:
-        query["body_type"] = {"$regex": body_type, "$options": "i"}
-    
-    sort_map = {
-        "newest": [("year", -1)],
-        "oldest": [("year", 1)],
-        "price_low": [("price", 1)],
-        "price_high": [("price", -1)],
-        "mileage_low": [("mileage", 1)],
-    }
-    sort_order = sort_map.get(sort_by, [("created_at", -1)])
-    
+    query = _build_search_query(make, model, min_price, max_price, min_year, max_year, fuel_type, transmission, location, body_type)
+    sort_order = _get_sort_order(sort_by)
+
     skip = (page - 1) * limit
     total = await db.vehicles.count_documents(query)
     vehicles = await db.vehicles.find(query, {"_id": 0}).sort(sort_order).skip(skip).limit(limit).to_list(limit)
@@ -444,6 +450,7 @@ async def get_dealers():
 
 @api_router.get("/dealers/{dealer_id}")
 async def get_dealer(dealer_id: str):
+    dealer = None
     try:
         dealer = await db.users.find_one({"_id": ObjectId(dealer_id), "role": "dealer"})
     except Exception:
@@ -495,6 +502,7 @@ async def create_enquiry(enquiry: EnquiryInput):
 @api_router.get("/enquiries")
 async def get_enquiries(request: Request):
     user = await get_current_user(request)
+    enquiries = []
     if user.get("role") == "admin":
         enquiries = await db.enquiries.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     elif user.get("role") == "dealer":
@@ -810,10 +818,10 @@ async def seed_data():
     creds_dir = Path("/app/memory")
     creds_dir.mkdir(exist_ok=True)
     with open(creds_dir / "test_credentials.md", "w") as f:
-        f.write(f"# Test Credentials\n\n")
+        f.write("# Test Credentials\n\n")
         f.write(f"## Admin\n- Email: {admin_email}\n- Password: {admin_password}\n- Role: admin\n\n")
-        f.write(f"## Test Dealer\n- Email: dealer1@motors.com\n- Password: Dealer123!\n- Role: dealer\n\n")
-        f.write(f"## Auth Endpoints\n- POST /api/auth/register\n- POST /api/auth/login\n- POST /api/auth/logout\n- GET /api/auth/me\n- POST /api/auth/refresh\n")
+        f.write("## Test Dealer\n- Email: dealer1@motors.com\n- Password: Dealer123!\n- Role: dealer\n\n")
+        f.write("## Auth Endpoints\n- POST /api/auth/register\n- POST /api/auth/login\n- POST /api/auth/logout\n- GET /api/auth/me\n- POST /api/auth/refresh\n")
 
 @app.on_event("startup")
 async def startup():

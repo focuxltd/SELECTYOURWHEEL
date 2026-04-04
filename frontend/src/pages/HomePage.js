@@ -1,10 +1,64 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { vehicleAPI, statsAPI } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import VehicleCard from '@/components/VehicleCard';
 import { Search, ArrowRight, Shield, ThumbsUp, TrendingUp } from 'lucide-react';
+
+const POPULAR_MAKES = ['BMW', 'Mercedes-Benz', 'Audi', 'Toyota', 'Volkswagen', 'Ford', 'Tesla', 'Range Rover'];
+
+function StatsBar({ stats }) {
+  return (
+    <section className="bg-white border-b border-slate-200" data-testid="stats-section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-3 gap-8 text-center">
+          <div>
+            <p className="text-3xl font-black text-slate-950 tracking-tight">{stats.total_vehicles || 0}+</p>
+            <p className="text-sm text-slate-500 mt-1">Vehicles Listed</p>
+          </div>
+          <div>
+            <p className="text-3xl font-black text-slate-950 tracking-tight">{stats.total_dealers || 0}+</p>
+            <p className="text-sm text-slate-500 mt-1">Trusted Dealers</p>
+          </div>
+          <div>
+            <p className="text-3xl font-black text-slate-950 tracking-tight">{stats.total_makes || 0}+</p>
+            <p className="text-sm text-slate-500 mt-1">Car Makes</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WhyUsSection() {
+  const items = [
+    { icon: Shield, title: 'Verified Dealers', desc: 'Every dealer on our platform is vetted and verified for your peace of mind.' },
+    { icon: ThumbsUp, title: 'Quality Assured', desc: 'All vehicles undergo thorough checks before listing. No surprises.' },
+    { icon: TrendingUp, title: 'Best Prices', desc: 'Compare prices across dealers to ensure you get the best deal.' },
+  ];
+  return (
+    <section className="py-20 md:py-32 bg-slate-50" data-testid="why-us-section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-16">
+          <p className="text-xs tracking-[0.15em] uppercase font-bold text-slate-500 mb-2">Why SelectYourWheel</p>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900">The smarter way to find your car</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {items.map((item, i) => (
+            <div key={item.title} className={`bg-white border border-slate-200 rounded-sm p-8 animate-fade-up stagger-${i + 1}`}>
+              <div className="w-12 h-12 bg-red-50 rounded-sm flex items-center justify-center mb-6">
+                <item.icon className="h-6 w-6 text-red-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-3">{item.title}</h3>
+              <p className="text-slate-600 text-sm leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -19,16 +73,20 @@ export default function HomePage() {
     vehicleAPI.featured().then(r => setFeatured(r.data)).catch(() => {});
     vehicleAPI.makes().then(r => setMakes(r.data)).catch(() => {});
     statsAPI.get().then(r => setStats(r.data)).catch(() => {});
-  }, []);
+  }, []); // Intentionally empty — runs once on mount to fetch static data
 
-  useEffect(() => {
-    if (searchMake) {
-      vehicleAPI.models(searchMake).then(r => setModels(r.data)).catch(() => {});
+  const fetchModels = useCallback((make) => {
+    if (make) {
+      vehicleAPI.models(make).then(r => setModels(r.data)).catch(() => {});
     } else {
       setModels([]);
       setSearchModel('');
     }
-  }, [searchMake]);
+  }, []);
+
+  useEffect(() => {
+    fetchModels(searchMake);
+  }, [searchMake, fetchModels]);
 
   const handleSearch = () => {
     const params = new URLSearchParams();
@@ -36,8 +94,6 @@ export default function HomePage() {
     if (searchModel) params.set('model', searchModel);
     navigate(`/search?${params.toString()}`);
   };
-
-  const popularMakes = ['BMW', 'Mercedes-Benz', 'Audi', 'Toyota', 'Volkswagen', 'Ford', 'Tesla', 'Range Rover'];
 
   return (
     <div data-testid="home-page">
@@ -54,9 +110,7 @@ export default function HomePage() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 w-full">
           <div className="max-w-2xl">
-            <p className="text-xs tracking-[0.15em] uppercase font-bold text-red-500 mb-4 animate-fade-up">
-              selectyourwheel.com
-            </p>
+            <p className="text-xs tracking-[0.15em] uppercase font-bold text-red-500 mb-4 animate-fade-up">selectyourwheel.com</p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black text-white mb-6 animate-fade-up stagger-1">
               Find your perfect<br />drive today
             </h1>
@@ -72,9 +126,7 @@ export default function HomePage() {
                     <SelectValue placeholder="Any Make" />
                   </SelectTrigger>
                   <SelectContent>
-                    {makes.map(m => (
-                      <SelectItem key={m} value={m}>{m}</SelectItem>
-                    ))}
+                    {makes.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                   </SelectContent>
                 </Select>
 
@@ -83,30 +135,18 @@ export default function HomePage() {
                     <SelectValue placeholder="Any Model" />
                   </SelectTrigger>
                   <SelectContent>
-                    {models.map(m => (
-                      <SelectItem key={m} value={m}>{m}</SelectItem>
-                    ))}
+                    {models.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                   </SelectContent>
                 </Select>
 
-                <Button
-                  onClick={handleSearch}
-                  className="bg-red-600 hover:bg-red-700 text-white h-12 rounded-sm font-bold text-sm"
-                  data-testid="hero-search-btn"
-                >
-                  <Search className="mr-2 h-4 w-4" />
-                  Search Cars
+                <Button onClick={handleSearch} className="bg-red-600 hover:bg-red-700 text-white h-12 rounded-sm font-bold text-sm" data-testid="hero-search-btn">
+                  <Search className="mr-2 h-4 w-4" /> Search Cars
                 </Button>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">
-                {popularMakes.slice(0, 5).map(m => (
-                  <button
-                    key={m}
-                    onClick={() => navigate(`/search?make=${m}`)}
-                    className="text-xs text-white/70 hover:text-white border border-white/20 rounded-sm px-3 py-1.5 transition-colors"
-                    data-testid={`quick-make-${m.toLowerCase().replace(/\s+/g, '-')}`}
-                  >
+                {POPULAR_MAKES.slice(0, 5).map(m => (
+                  <button key={m} onClick={() => navigate(`/search?make=${m}`)} className="text-xs text-white/70 hover:text-white border border-white/20 rounded-sm px-3 py-1.5 transition-colors" data-testid={`quick-make-${m.toLowerCase().replace(/\s+/g, '-')}`}>
                     {m}
                   </button>
                 ))}
@@ -116,25 +156,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Stats Bar */}
-      <section className="bg-white border-b border-slate-200" data-testid="stats-section">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-3 gap-8 text-center">
-            <div>
-              <p className="text-3xl font-black text-slate-950 tracking-tight">{stats.total_vehicles || 0}+</p>
-              <p className="text-sm text-slate-500 mt-1">Vehicles Listed</p>
-            </div>
-            <div>
-              <p className="text-3xl font-black text-slate-950 tracking-tight">{stats.total_dealers || 0}+</p>
-              <p className="text-sm text-slate-500 mt-1">Trusted Dealers</p>
-            </div>
-            <div>
-              <p className="text-3xl font-black text-slate-950 tracking-tight">{stats.total_makes || 0}+</p>
-              <p className="text-sm text-slate-500 mt-1">Car Makes</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <StatsBar stats={stats} />
 
       {/* Featured Vehicles */}
       <section className="py-20 md:py-32 bg-slate-50" data-testid="featured-section">
@@ -142,27 +164,21 @@ export default function HomePage() {
           <div className="flex items-end justify-between mb-12">
             <div>
               <p className="text-xs tracking-[0.15em] uppercase font-bold text-slate-500 mb-2">Curated for you</p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900">
-                Featured Vehicles
-              </h2>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900">Featured Vehicles</h2>
             </div>
             <Link to="/search" className="hidden sm:flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-700 transition-colors">
               View all <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {featured.slice(0, 8).map((v, i) => (
-              <div key={v.id} className={`animate-fade-up stagger-${(i % 4) + 1}`}>
+            {featured.slice(0, 8).map((v) => (
+              <div key={v.id} className="animate-fade-up">
                 <VehicleCard vehicle={v} />
               </div>
             ))}
           </div>
-
           <div className="mt-8 text-center sm:hidden">
-            <Link to="/search">
-              <Button variant="outline" className="rounded-sm border-slate-300">View all vehicles</Button>
-            </Link>
+            <Link to="/search"><Button variant="outline" className="rounded-sm border-slate-300">View all vehicles</Button></Link>
           </div>
         </div>
       </section>
@@ -172,19 +188,11 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <p className="text-xs tracking-[0.15em] uppercase font-bold text-slate-500 mb-2">Popular brands</p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900">
-              Browse by Make
-            </h2>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900">Browse by Make</h2>
           </div>
-
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
-            {popularMakes.map((make) => (
-              <Link
-                key={make}
-                to={`/search?make=${make}`}
-                className="bg-slate-50 border border-slate-200 rounded-sm p-4 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
-                data-testid={`make-tile-${make.toLowerCase().replace(/\s+/g, '-')}`}
-              >
+            {POPULAR_MAKES.map((make) => (
+              <Link key={make} to={`/search?make=${make}`} className="bg-slate-50 border border-slate-200 rounded-sm p-4 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200" data-testid={`make-tile-${make.toLowerCase().replace(/\s+/g, '-')}`}>
                 <p className="text-sm font-bold text-slate-900">{make}</p>
               </Link>
             ))}
@@ -192,47 +200,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Why Choose Us */}
-      <section className="py-20 md:py-32 bg-slate-50" data-testid="why-us-section">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <p className="text-xs tracking-[0.15em] uppercase font-bold text-slate-500 mb-2">Why SelectYourWheel</p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900">
-              The smarter way to find your car
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { icon: Shield, title: 'Verified Dealers', desc: 'Every dealer on our platform is vetted and verified for your peace of mind.' },
-              { icon: ThumbsUp, title: 'Quality Assured', desc: 'All vehicles undergo thorough checks before listing. No surprises.' },
-              { icon: TrendingUp, title: 'Best Prices', desc: 'Compare prices across dealers to ensure you get the best deal.' },
-            ].map((item, i) => (
-              <div key={item.title} className={`bg-white border border-slate-200 rounded-sm p-8 animate-fade-up stagger-${i + 1}`}>
-                <div className="w-12 h-12 bg-red-50 rounded-sm flex items-center justify-center mb-6">
-                  <item.icon className="h-6 w-6 text-red-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-3">{item.title}</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <WhyUsSection />
 
       {/* CTA */}
       <section className="py-20 md:py-32 bg-slate-950" data-testid="cta-section">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-white mb-6">
-            Ready to sell your vehicle?
-          </h2>
-          <p className="text-slate-400 mb-8 max-w-lg mx-auto">
-            Join our network of trusted dealers and reach thousands of buyers across the UK.
-          </p>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-white mb-6">Ready to sell your vehicle?</h2>
+          <p className="text-slate-400 mb-8 max-w-lg mx-auto">Join our network of trusted dealers and reach thousands of buyers across the UK.</p>
           <Link to="/register">
-            <Button className="bg-red-600 hover:bg-red-700 text-white rounded-sm h-12 px-8 font-bold text-sm" data-testid="cta-register-btn">
-              Register as a Dealer
-            </Button>
+            <Button className="bg-red-600 hover:bg-red-700 text-white rounded-sm h-12 px-8 font-bold text-sm" data-testid="cta-register-btn">Register as a Dealer</Button>
           </Link>
         </div>
       </section>
