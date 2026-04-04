@@ -343,6 +343,198 @@ class CarMarketplaceAPITester:
             print(f"   Total dealers: {response.get('total_dealers')}")
             print(f"   Total makes: {response.get('total_makes')}")
 
+    def test_dealer_vehicle_crud(self):
+        """Test dealer vehicle CRUD operations (P1 features)"""
+        print("\n" + "="*50)
+        print("TESTING DEALER VEHICLE CRUD (P1 FEATURES)")
+        print("="*50)
+
+        # Login as dealer first
+        success, response = self.run_test(
+            "Dealer Login for CRUD Tests",
+            "POST",
+            "auth/login",
+            200,
+            data={"email": "dealer1@motors.com", "password": "Dealer123!"}
+        )
+
+        if not success:
+            print("❌ Cannot test dealer CRUD without authentication")
+            return
+
+        # Test get dealer's vehicles
+        success, response = self.run_test(
+            "Get Dealer's Own Vehicles",
+            "GET",
+            "dealer/vehicles",
+            200
+        )
+        if success:
+            initial_count = len(response)
+            print(f"   Dealer has {initial_count} vehicles initially")
+
+        # Test create new vehicle
+        test_vehicle = {
+            "make": "Test",
+            "model": "Vehicle",
+            "year": 2024,
+            "price": 25000,
+            "mileage": 1000,
+            "fuel_type": "Petrol",
+            "transmission": "Automatic",
+            "body_type": "Hatchback",
+            "location": "Test City",
+            "color": "Red",
+            "engine": "1.0L Test",
+            "doors": 5,
+            "description": "Test vehicle for API testing",
+            "images": ["https://example.com/test-image.jpg"]
+        }
+
+        success, response = self.run_test(
+            "Create New Vehicle",
+            "POST",
+            "dealer/vehicles",
+            200,
+            data=test_vehicle
+        )
+        
+        created_vehicle_id = None
+        if success:
+            created_vehicle_id = response.get('id')
+            print(f"   Created vehicle with ID: {created_vehicle_id}")
+
+        # Test get dealer vehicles again to verify creation
+        success, response = self.run_test(
+            "Verify Vehicle Creation",
+            "GET",
+            "dealer/vehicles",
+            200
+        )
+        if success:
+            new_count = len(response)
+            print(f"   Dealer now has {new_count} vehicles")
+
+        # Test update vehicle
+        if created_vehicle_id:
+            updated_vehicle = test_vehicle.copy()
+            updated_vehicle["price"] = 26000
+            updated_vehicle["description"] = "Updated test vehicle"
+            
+            success, response = self.run_test(
+                "Update Vehicle",
+                "PUT",
+                f"dealer/vehicles/{created_vehicle_id}",
+                200,
+                data=updated_vehicle
+            )
+
+        # Test delete vehicle
+        if created_vehicle_id:
+            success, response = self.run_test(
+                "Delete Vehicle",
+                "DELETE",
+                f"dealer/vehicles/{created_vehicle_id}",
+                200
+            )
+
+        # Test get dealer enquiries
+        success, response = self.run_test(
+            "Get Dealer Enquiries",
+            "GET",
+            "dealer/enquiries",
+            200
+        )
+        if success:
+            print(f"   Found {len(response)} enquiries for dealer")
+
+        # Test unauthorized access (try to access without dealer role)
+        self.run_test(
+            "Logout Dealer",
+            "POST",
+            "auth/logout",
+            200
+        )
+
+        # Test accessing dealer endpoints without auth
+        self.run_test(
+            "Access Dealer Vehicles (No Auth)",
+            "GET",
+            "dealer/vehicles",
+            401
+        )
+
+    def test_image_upload(self):
+        """Test image upload functionality"""
+        print("\n" + "="*50)
+        print("TESTING IMAGE UPLOAD (P1 FEATURES)")
+        print("="*50)
+
+        # Login as dealer first
+        success, response = self.run_test(
+            "Dealer Login for Upload Tests",
+            "POST",
+            "auth/login",
+            200,
+            data={"email": "dealer1@motors.com", "password": "Dealer123!"}
+        )
+
+        if not success:
+            print("❌ Cannot test image upload without authentication")
+            return
+
+        # Test image upload endpoint (we'll simulate with a small text file)
+        import io
+        import requests
+        
+        try:
+            # Create a small test file
+            test_file_content = b"fake image content for testing"
+            files = {'file': ('test.jpg', io.BytesIO(test_file_content), 'image/jpeg')}
+            
+            url = f"{self.base_url}/api/upload/image"
+            response = self.session.post(url, files=files)
+            
+            self.tests_run += 1
+            print(f"\n🔍 Testing Image Upload...")
+            print(f"   URL: POST {url}")
+            
+            if response.status_code == 200:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                result = response.json()
+                print(f"   Upload result: {result.get('url', 'No URL returned')}")
+            else:
+                print(f"❌ Failed - Expected 200, got {response.status_code}")
+                print(f"   Error: {response.text[:200]}")
+                
+        except Exception as e:
+            print(f"❌ Image upload test failed: {str(e)}")
+
+    def test_enquiry_email_integration(self):
+        """Test enquiry email notification (should log warning with placeholder key)"""
+        print("\n" + "="*50)
+        print("TESTING ENQUIRY EMAIL INTEGRATION")
+        print("="*50)
+
+        # Test create enquiry for a vehicle (should trigger email attempt)
+        success, response = self.run_test(
+            "Create Enquiry with Email Notification",
+            "POST",
+            "enquiries",
+            200,
+            data={
+                "vehicle_id": "v001",  # BMW 3 Series from dealer1
+                "name": "Test Customer",
+                "email": "customer@test.com",
+                "phone": "1234567890",
+                "message": "I'm interested in this BMW. Please contact me."
+            }
+        )
+        if success:
+            print(f"   Enquiry created - should trigger email notification attempt")
+            print(f"   (With placeholder SendGrid key, should log warning instead of sending)")
+
     def test_protected_endpoints(self):
         """Test protected endpoints that require authentication"""
         print("\n" + "="*50)
@@ -393,14 +585,17 @@ class CarMarketplaceAPITester:
 
     def run_all_tests(self):
         """Run all test suites"""
-        print("🚀 Starting Car Marketplace API Tests")
+        print("🚀 Starting Car Marketplace API Tests (P1 Features)")
         print(f"Backend URL: {self.base_url}")
         
         try:
             self.test_auth_flows()
             self.test_vehicle_endpoints()
             self.test_dealer_endpoints()
+            self.test_dealer_vehicle_crud()  # New P1 feature tests
+            self.test_image_upload()         # New P1 feature tests
             self.test_enquiry_endpoints()
+            self.test_enquiry_email_integration()  # New P1 feature tests
             self.test_stats_endpoint()
             self.test_protected_endpoints()
         except Exception as e:

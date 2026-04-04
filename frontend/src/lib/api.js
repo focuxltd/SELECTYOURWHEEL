@@ -33,6 +33,11 @@ export const vehicleAPI = {
 export const dealerAPI = {
   list: () => api.get('/dealers'),
   getById: (id) => api.get(`/dealers/${id}`),
+  vehicles: () => api.get('/dealer/vehicles'),
+  createVehicle: (data) => api.post('/dealer/vehicles', data),
+  updateVehicle: (id, data) => api.put(`/dealer/vehicles/${id}`, data),
+  deleteVehicle: (id) => api.delete(`/dealer/vehicles/${id}`),
+  enquiries: () => api.get('/dealer/enquiries'),
 };
 
 // Enquiries
@@ -50,6 +55,17 @@ export const savedAPI = {
 // Stats
 export const statsAPI = {
   get: () => api.get('/stats'),
+};
+
+// Upload
+export const uploadAPI = {
+  image: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 };
 
 export function formatApiErrorDetail(detail) {

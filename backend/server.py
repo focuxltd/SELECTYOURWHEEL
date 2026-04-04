@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Query, Depends
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Query, Depends, UploadFile, File
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from bson import ObjectId
@@ -10,6 +10,8 @@ import logging
 import bcrypt
 import jwt
 import secrets
+import requests as http_requests
+import uuid as uuid_mod
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
@@ -78,6 +80,82 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str):
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=900, path="/")
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
 
+# ---------- OBJECT STORAGE ----------
+
+STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
+APP_NAME = "selectyourwheel"
+_storage_key = None
+
+def init_storage():
+    global _storage_key
+    if _storage_key:
+        return _storage_key
+    emergent_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not emergent_key:
+        raise Exception("EMERGENT_LLM_KEY not set")
+    resp = http_requests.post(f"{STORAGE_URL}/init", json={"emergent_key": emergent_key}, timeout=30)
+    resp.raise_for_status()
+    _storage_key = resp.json()["storage_key"]
+    return _storage_key
+
+def put_object(path: str, data: bytes, content_type: str) -> dict:
+    key = init_storage()
+    resp = http_requests.put(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key, "Content-Type": content_type},
+        data=data, timeout=120
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+def get_object(path: str):
+    key = init_storage()
+    resp = http_requests.get(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key}, timeout=60
+    )
+    resp.raise_for_status()
+    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+
+# ---------- SENDGRID EMAIL ----------
+
+def send_enquiry_email(dealer_email: str, dealer_name: str, enquiry_data: dict, vehicle_info: dict):
+    """Send email notification to dealer when enquiry is received. Non-blocking - failures are logged."""
+    api_key = os.environ.get("SENDGRID_API_KEY", "")
+    sender = os.environ.get("SENDER_EMAIL", "noreply@selectyourwheel.com")
+    if not api_key or api_key == "SG_PLACEHOLDER_REPLACE_ME":
+        logger.warning("SendGrid API key not configured - skipping email notification")
+        return False
+    try:
+        from sendgrid import SendGridAPIClient
+        from sendgrid.helpers.mail import Mail
+        vehicle_title = f"{vehicle_info.get('make', '')} {vehicle_info.get('model', '')} ({vehicle_info.get('year', '')})"
+        html = f"""
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
+            <div style="background:#dc2626;padding:20px;text-align:center;">
+                <h2 style="color:white;margin:0;">New Vehicle Enquiry</h2>
+            </div>
+            <div style="padding:24px;background:#f8fafc;border:1px solid #e2e8f0;">
+                <p style="color:#475569;">Hi {dealer_name},</p>
+                <p style="color:#475569;">You have a new enquiry about <strong>{vehicle_title}</strong>:</p>
+                <div style="background:white;border:1px solid #e2e8f0;padding:16px;margin:16px 0;">
+                    <p><strong>From:</strong> {enquiry_data.get('name', 'N/A')}</p>
+                    <p><strong>Email:</strong> {enquiry_data.get('email', 'N/A')}</p>
+                    <p><strong>Phone:</strong> {enquiry_data.get('phone', 'N/A')}</p>
+                    <p><strong>Message:</strong> {enquiry_data.get('message', 'N/A')}</p>
+                </div>
+                <p style="color:#94a3b8;font-size:12px;">SelectYourWheel.com</p>
+            </div>
+        </div>
+        """
+        msg = Mail(from_email=sender, to_emails=dealer_email, subject=f"New Enquiry: {vehicle_title}", html_content=html)
+        sg = SendGridAPIClient(api_key)
+        sg.send(msg)
+        logger.info(f"Enquiry email sent to {dealer_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send enquiry email: {e}")
+        return False
 # ---------- Pydantic Models ----------
 
 class RegisterInput(BaseModel):
@@ -114,6 +192,23 @@ class VehicleSearchParams(BaseModel):
     sort_by: Optional[str] = "newest"
     page: int = 1
     limit: int = 12
+
+class VehicleInput(BaseModel):
+    make: str
+    model: str
+    year: int
+    price: int
+    mileage: int
+    fuel_type: str
+    transmission: str
+    body_type: str
+    location: str
+    color: str = ""
+    engine: str = ""
+    doors: int = 4
+    description: str = ""
+    images: List[str] = []
+    featured: bool = False
 
 # ---------- AUTH ROUTES ----------
 
@@ -378,6 +473,23 @@ async def create_enquiry(enquiry: EnquiryInput):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.enquiries.insert_one(doc)
+    
+    # Send email notification to dealer (non-blocking)
+    if enquiry.vehicle_id:
+        vehicle = await db.vehicles.find_one({"id": enquiry.vehicle_id}, {"_id": 0})
+        if vehicle and vehicle.get("dealer_id"):
+            try:
+                dealer = await db.users.find_one({"_id": ObjectId(vehicle["dealer_id"])})
+                if dealer:
+                    send_enquiry_email(
+                        dealer_email=dealer["email"],
+                        dealer_name=dealer.get("dealer_name", dealer.get("name", "")),
+                        enquiry_data={"name": enquiry.name, "email": enquiry.email, "phone": enquiry.phone, "message": enquiry.message},
+                        vehicle_info=vehicle
+                    )
+            except Exception as e:
+                logger.error(f"Email notification error: {e}")
+    
     return {"message": "Enquiry submitted successfully", "id": doc["id"]}
 
 @api_router.get("/enquiries")
@@ -412,6 +524,174 @@ async def get_saved_vehicles(request: Request):
     vehicle_ids = [s["vehicle_id"] for s in saved]
     vehicles = await db.vehicles.find({"id": {"$in": vehicle_ids}}, {"_id": 0}).to_list(100)
     return vehicles
+
+# ---------- DEALER VEHICLE MANAGEMENT ----------
+
+@api_router.get("/dealer/vehicles")
+async def get_dealer_vehicles(request: Request):
+    user = await get_current_user(request)
+    if user.get("role") not in ("dealer", "admin"):
+        raise HTTPException(status_code=403, detail="Dealer access required")
+    vehicles = await db.vehicles.find({"dealer_id": user["_id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return vehicles
+
+@api_router.post("/dealer/vehicles")
+async def create_dealer_vehicle(vehicle: VehicleInput, request: Request):
+    user = await get_current_user(request)
+    if user.get("role") not in ("dealer", "admin"):
+        raise HTTPException(status_code=403, detail="Dealer access required")
+    
+    vehicle_id = f"v{secrets.token_hex(6)}"
+    doc = {
+        "id": vehicle_id,
+        "make": vehicle.make,
+        "model": vehicle.model,
+        "year": vehicle.year,
+        "price": vehicle.price,
+        "mileage": vehicle.mileage,
+        "fuel_type": vehicle.fuel_type,
+        "transmission": vehicle.transmission,
+        "body_type": vehicle.body_type,
+        "location": vehicle.location,
+        "color": vehicle.color,
+        "engine": vehicle.engine,
+        "doors": vehicle.doors,
+        "description": vehicle.description,
+        "images": vehicle.images,
+        "featured": False,
+        "dealer_id": user["_id"],
+        "dealer_name": user.get("dealer_name", user.get("name", "")),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.vehicles.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+@api_router.put("/dealer/vehicles/{vehicle_id}")
+async def update_dealer_vehicle(vehicle_id: str, vehicle: VehicleInput, request: Request):
+    user = await get_current_user(request)
+    if user.get("role") not in ("dealer", "admin"):
+        raise HTTPException(status_code=403, detail="Dealer access required")
+    
+    existing = await db.vehicles.find_one({"id": vehicle_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    if existing.get("dealer_id") != user["_id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Not your vehicle")
+    
+    update_data = {
+        "make": vehicle.make,
+        "model": vehicle.model,
+        "year": vehicle.year,
+        "price": vehicle.price,
+        "mileage": vehicle.mileage,
+        "fuel_type": vehicle.fuel_type,
+        "transmission": vehicle.transmission,
+        "body_type": vehicle.body_type,
+        "location": vehicle.location,
+        "color": vehicle.color,
+        "engine": vehicle.engine,
+        "doors": vehicle.doors,
+        "description": vehicle.description,
+        "images": vehicle.images,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.vehicles.update_one({"id": vehicle_id}, {"$set": update_data})
+    return {"message": "Vehicle updated", "id": vehicle_id}
+
+@api_router.delete("/dealer/vehicles/{vehicle_id}")
+async def delete_dealer_vehicle(vehicle_id: str, request: Request):
+    user = await get_current_user(request)
+    if user.get("role") not in ("dealer", "admin"):
+        raise HTTPException(status_code=403, detail="Dealer access required")
+    
+    existing = await db.vehicles.find_one({"id": vehicle_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    if existing.get("dealer_id") != user["_id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Not your vehicle")
+    
+    await db.vehicles.delete_one({"id": vehicle_id})
+    await db.enquiries.delete_many({"vehicle_id": vehicle_id})
+    return {"message": "Vehicle deleted", "id": vehicle_id}
+
+@api_router.get("/dealer/enquiries")
+async def get_dealer_enquiries(request: Request):
+    user = await get_current_user(request)
+    if user.get("role") not in ("dealer", "admin"):
+        raise HTTPException(status_code=403, detail="Dealer access required")
+    
+    vehicle_ids = await db.vehicles.distinct("id", {"dealer_id": user["_id"]})
+    enquiries = await db.enquiries.find({"vehicle_id": {"$in": vehicle_ids}}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    
+    # Enrich with vehicle info
+    for enq in enquiries:
+        if enq.get("vehicle_id"):
+            v = await db.vehicles.find_one({"id": enq["vehicle_id"]}, {"_id": 0, "make": 1, "model": 1, "year": 1})
+            if v:
+                enq["vehicle_title"] = f"{v.get('make', '')} {v.get('model', '')} ({v.get('year', '')})"
+    return enquiries
+
+# ---------- IMAGE UPLOAD ----------
+
+@api_router.post("/upload/image")
+async def upload_image(file: UploadFile = File(...), request: Request = None):
+    if request:
+        try:
+            user = await get_current_user(request)
+        except HTTPException:
+            user = {"_id": "anonymous"}
+    else:
+        user = {"_id": "anonymous"}
+    
+    allowed_types = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed")
+    
+    data = await file.read()
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+    
+    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    file_uuid = str(uuid_mod.uuid4())
+    path = f"{APP_NAME}/uploads/{user['_id']}/{file_uuid}.{ext}"
+    
+    try:
+        result = put_object(path, data, file.content_type or "image/jpeg")
+        # Store reference in DB
+        file_doc = {
+            "id": file_uuid,
+            "storage_path": result["path"],
+            "original_filename": file.filename,
+            "content_type": file.content_type,
+            "size": result.get("size", len(data)),
+            "user_id": user["_id"],
+            "is_deleted": False,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.files.insert_one(file_doc)
+        # Return a URL that can be used to serve the image
+        return {
+            "url": f"/api/files/{result['path']}",
+            "path": result["path"],
+            "id": file_uuid,
+            "filename": file.filename,
+        }
+    except Exception as e:
+        logger.error(f"Upload failed: {e}")
+        raise HTTPException(status_code=500, detail="Upload failed")
+
+@api_router.get("/files/{path:path}")
+async def serve_file(path: str):
+    record = await db.files.find_one({"storage_path": path, "is_deleted": False})
+    if not record:
+        raise HTTPException(status_code=404, detail="File not found")
+    try:
+        data, content_type = get_object(path)
+        return Response(content=data, media_type=record.get("content_type", content_type))
+    except Exception as e:
+        logger.error(f"File retrieval error: {e}")
+        raise HTTPException(status_code=404, detail="File not found")
 
 # ---------- STATS ----------
 
@@ -538,6 +818,11 @@ async def seed_data():
 @app.on_event("startup")
 async def startup():
     await seed_data()
+    try:
+        init_storage()
+        logger.info("Object storage initialized")
+    except Exception as e:
+        logger.warning(f"Storage init deferred: {e}")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

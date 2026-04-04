@@ -10,6 +10,7 @@ import ComparePage from '@/pages/ComparePage';
 import LoginPage from '@/pages/LoginPage';
 import RegisterPage from '@/pages/RegisterPage';
 import DashboardPage from '@/pages/DashboardPage';
+import DealerDashboardPage from '@/pages/DealerDashboardPage';
 import DealersPage from '@/pages/DealersPage';
 import ContactPage from '@/pages/ContactPage';
 
@@ -22,6 +23,13 @@ function ProtectedRoute({ children }) {
   );
   if (!user || user === false) return <Navigate to="/login" />;
   return children;
+}
+
+function DashboardRouter() {
+  const { user } = useAuth();
+  if (!user || user === false) return <Navigate to="/login" />;
+  if (user.role === 'dealer' || user.role === 'admin') return <DealerDashboardPage />;
+  return <DashboardPage />;
 }
 
 function AppContent() {
@@ -38,7 +46,8 @@ function AppContent() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/dealers" element={<DealersPage />} />
           <Route path="/contact" element={<ContactPage />} />
-          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardRouter /></ProtectedRoute>} />
+          <Route path="/dealer-dashboard" element={<ProtectedRoute><DealerDashboardPage /></ProtectedRoute>} />
           <Route path="/saved" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
