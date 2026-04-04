@@ -8,10 +8,7 @@ export default function Footer() {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-red-600 rounded-sm flex items-center justify-center">
-                <span className="text-white font-black text-sm">SW</span>
-              </div>
-              <span className="font-bold text-lg tracking-tight">SelectYourWheel</span>
+              <img src="https://customer-assets.emergentagent.com/job_car-finder-88/artifacts/m0jvii0y_logo.png" alt="SelectYourWheel.com" className="h-10 w-auto" />
             </div>
             <p className="text-slate-400 text-sm leading-relaxed">
               Your trusted platform for buying and selling quality vehicles across the UK.

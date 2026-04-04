@@ -36,9 +36,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="bg-white border border-slate-200 rounded-sm p-8">
           <div className="text-center mb-8">
-            <div className="w-10 h-10 bg-red-600 rounded-sm flex items-center justify-center mx-auto mb-4">
-              <span className="text-white font-black text-sm">SW</span>
-            </div>
+            <img src="https://customer-assets.emergentagent.com/job_car-finder-88/artifacts/m0jvii0y_logo.png" alt="SelectYourWheel.com" className="h-12 w-auto mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Create Account</h1>
             <p className="text-sm text-slate-500 mt-1">Join SelectYourWheel today</p>
           </div>

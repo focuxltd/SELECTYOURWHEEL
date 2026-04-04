@@ -28,13 +28,8 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group" data-testid="logo-link">
-            <div className="w-8 h-8 bg-red-600 rounded-sm flex items-center justify-center">
-              <span className="text-white font-black text-sm">SW</span>
-            </div>
-            <span className="text-slate-950 font-bold text-lg tracking-tight hidden sm:inline">
-              SelectYourWheel
-            </span>
+          <Link to="/" className="flex items-center gap-1 group" data-testid="logo-link">
+            <img src="https://customer-assets.emergentagent.com/job_car-finder-88/artifacts/m0jvii0y_logo.png" alt="SelectYourWheel.com" className="h-11 sm:h-12 w-auto" />
           </Link>
 
           {/* Desktop Nav */}
