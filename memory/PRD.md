@@ -1,58 +1,35 @@
 # SelectYourWheel.com - Product Requirements Document
 
 ## Problem Statement
-Build a responsive, modern vehicle marketplace website similar to AutoTrader.co.uk for the domain selectyourwheel.com. Features: vehicle search by make/model/price/location, homepage with featured cars, detailed vehicle listing page, user-friendly search interface, user accounts, dealer logins, and contact forms.
+Build a responsive, modern vehicle marketplace similar to AutoTrader.co.uk for selectyourwheel.com.
 
 ## Architecture
-- **Frontend**: React 19 + Tailwind CSS + Shadcn UI + React Router
-- **Backend**: FastAPI (Python) + MongoDB (Motor async driver)
-- **Auth**: JWT-based with httpOnly cookies, bcrypt password hashing
-- **Design**: Swiss high-contrast light theme (Cabinet Grotesk + Satoshi fonts)
+- Frontend: React 19 + Tailwind + Shadcn UI + React Router
+- Backend: FastAPI + MongoDB (Motor async)
+- Auth: JWT httpOnly cookies + bcrypt
+- Storage: Emergent Object Storage for vehicle images
+- Email: SendGrid (placeholder key - user needs to add real key)
+- Design: Swiss high-contrast light theme (Cabinet Grotesk + Satoshi)
 
-## User Personas
-1. **Car Buyer** - Searches for vehicles, saves favorites, sends enquiries
-2. **Car Dealer** - Lists vehicles, receives enquiries, manages dealership profile
-3. **Admin** - Manages all users, vehicles, and enquiries
+## What's Been Implemented
 
-## Core Requirements
-- Vehicle search with advanced filters (make, model, year, price, mileage, fuel type, transmission, location, body type)
-- Featured vehicles on homepage
-- Vehicle detail page with image gallery, specs, and enquiry form
-- Vehicle comparison tool (up to 4 vehicles)
-- JWT authentication for users and dealers
-- Dealer listings page
-- Contact form (enquiries stored in MongoDB)
-- Mobile responsive design
-
-## What's Been Implemented (2026-04-04)
+### Phase 1 (MVP) - 2026-04-04
 - Full backend API with 15+ endpoints
-- 30 seed vehicles across 22 makes and 6 dealers
-- JWT auth with brute force protection
-- Homepage with hero, search, featured vehicles, stats, popular makes
-- Search page with sidebar filters, sort, pagination
-- Vehicle detail page with gallery, tabs, enquiry form
-- Compare page (side-by-side up to 4 vehicles)
-- Login/Register pages (buyer and dealer roles)
+- 30 seed vehicles, 6 dealers, JWT auth with brute force protection
+- Homepage, search with filters, vehicle detail, compare, dealers, contact
+- Login/register with buyer/dealer roles
 - Dashboard with saved vehicles and enquiries
-- Dealers listing page
-- Contact page with form
-- Full responsive layout with glassmorphism header
+
+### Phase 2 (P1) - 2026-04-04
+- Dealer Dashboard with full CRUD (add/edit/delete vehicles, view enquiries)
+- Vehicle image upload via Emergent Object Storage
+- SendGrid email notifications on enquiry (placeholder key - logs warning)
+- Role-based dashboard routing (dealers see dealer dashboard)
 
 ## Prioritized Backlog
-### P0 (Done)
-- Vehicle search & browse
-- Homepage with featured cars
-- Auth (login/register)
-- Vehicle detail & enquiry
-
-### P1
-- Dealer dashboard (manage own listings)
-- Vehicle image upload
-- Email notifications for enquiries
-- Saved search alerts
-
 ### P2
-- Vehicle valuation tool
 - Finance calculator
 - User reviews/ratings for dealers
 - Social sharing
+- Saved search alerts
+- Advanced dealer analytics
