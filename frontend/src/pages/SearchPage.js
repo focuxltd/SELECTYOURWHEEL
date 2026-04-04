@@ -35,10 +35,12 @@ export default function SearchPage() {
 
   const setFilter = (key, value) => {
     const newParams = new URLSearchParams(searchParams);
-    if (value) {
-      newParams.set(key, value);
-    } else {
+    // Treat "all_*" sentinel values as clearing the filter
+    const isReset = !value || value.startsWith('all_');
+    if (isReset) {
       newParams.delete(key);
+    } else {
+      newParams.set(key, value);
     }
     if (key !== 'page') newParams.set('page', '1');
     setSearchParams(newParams);
