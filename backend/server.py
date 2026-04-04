@@ -322,9 +322,9 @@ def _build_search_query(make, model, min_price, max_price, min_year, max_year, f
     if price_filter:
         query["price"] = price_filter
     year_filter = {}
-    if min_year != None:
+    if min_year is not None:
         year_filter["$gte"] = min_year
-    if max_year != None:
+    if max_year is not None:
         year_filter["$lte"] = max_year
     if year_filter:
         query["year"] = year_filter
