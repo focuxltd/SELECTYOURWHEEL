@@ -1,0 +1,139 @@
+{
+  "theme_archetype": {
+    "domain": "Vehicle Marketplace (E-commerce / Catalog)",
+    "archetype": "Archetype 4 (Swiss & High-Contrast)",
+    "theme": "Light",
+    "vibe": "Authority, clarity, precise function-first, and premium automotive feel.",
+    "reasoning": "A high-stakes purchase like a vehicle requires high trust and clarity. An overly soft or dark/gamer aesthetic reduces trust. Swiss design with stark contrast, clear typography, and a structural layout ensures the cars (product) remain the hero."
+  },
+  "typography": {
+    "fonts": {
+      "headings": {
+        "family": "Cabinet Grotesk",
+        "css_class": "font-sans",
+        "import_url": "@import url('https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,500,700,400&display=swap');",
+        "notes": "Used for all H1-H4. Emphasize weight contrast (e.g., Black vs Regular). Do NOT use Inter."
+      },
+      "body": {
+        "family": "Satoshi",
+        "css_class": "font-sans",
+        "import_url": "@import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap');",
+        "notes": "Used for all paragraphs, inputs, and UI elements."
+      }
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black text-slate-950",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900",
+      "h3": "text-xl sm:text-2xl tracking-tight font-bold text-slate-900",
+      "h4": "text-lg sm:text-xl font-semibold text-slate-800",
+      "body": "text-base text-slate-600 leading-relaxed",
+      "small_labels": "text-xs tracking-[0.15em] uppercase font-bold text-slate-500"
+    }
+  },
+  "colors": {
+    "background": {
+      "primary": "bg-white",
+      "secondary": "bg-slate-50",
+      "tertiary": "bg-slate-100"
+    },
+    "text": {
+      "primary": "text-slate-950",
+      "secondary": "text-slate-600",
+      "inverse": "text-white"
+    },
+    "accent": {
+      "primary": "bg-red-600 text-white hover:bg-red-700",
+      "badge": "bg-blue-600 text-white",
+      "border": "border-slate-200"
+    },
+    "surface": {
+      "glass": "bg-white/80 backdrop-blur-xl border-b border-slate-200 backdrop-saturate-150",
+      "card": "bg-white border border-slate-200 shadow-sm"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Generous spacing, crisp structural grid. No overlapping chaos on data pages.",
+    "paddings": {
+      "section": "py-20 md:py-32",
+      "card": "p-6 md:p-8"
+    },
+    "grid_systems": {
+      "homepage_hero": "grid-cols-1 md:grid-cols-12 gap-8 (Hero image col-span-8, CTA/Search box col-span-4)",
+      "car_listings": "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6",
+      "dashboard": "grid-cols-1 md:grid-cols-4 gap-6 (Sidebar col-span-1, Content col-span-3)"
+    },
+    "corners": "rounded-none or minimal rounded-sm (max 4px). Avoid highly rounded bubbly corners."
+  },
+  "components": {
+    "buttons": "Square or slight rounded-sm, high contrast. Primary: Red. Secondary: Outline Slate-900.",
+    "cards": "Flat background, 1px border-slate-200. Hover: subtle shadow-lg and -translate-y-1.",
+    "header": "Crystal Glassmorphism (bg-white/80 backdrop-blur-xl). Must stick to top with z-50.",
+    "filters": "Sidebar format. Use 'Chips' for active filters (bg-slate-100 border border-slate-200). Progressive disclosure (Show More) for transmission/fuel.",
+    "forms": "Use Shadcn Form, Input, Select. Left-aligned labels. Sharp borders focus:ring-2 focus:ring-slate-950.",
+    "icons_library": "@phosphor-icons/react (Duotone or Regular weight)"
+  },
+  "motion": {
+    "hover": "transition-all duration-200 ease-in-out",
+    "image_hover": "overflow-hidden group -> image scale-105 transition-transform duration-500",
+    "page_load": "staggered fade-up for list items (framer-motion)"
+  },
+  "media": {
+    "hero_image": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/4d010a82-8dcf-493f-a586-70fbfea2820f/images/8975d7cd22959c557ede8b8e2fb500bfe510c7ccee0e14876c9e928f1a779e14.png",
+      "description": "Abstract silver modern sports car in studio. Use in hero section."
+    },
+    "featured_cars": [
+      {
+        "url": "https://images.unsplash.com/photo-1772662749525-ad14d3e97b7a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjBsdXh1cnklMjBjYXJ8ZW58MHx8fHwxNzc1Mjk2NTIyfDA&ixlib=rb-4.1.0&q=85",
+        "name": "Sleek Blue Sports Car"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1767749995462-9fe0890d5960?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBsdXh1cnklMjBjYXJ8ZW58MHx8fHwxNzc1Mjk2NTIyfDA&ixlib=rb-4.1.0&q=85",
+        "name": "Black Cadillac Escalade"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1745421977200-77ced89731c3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBsdXh1cnklMjBjYXJ8ZW58MHx8fHwxNzc1Mjk2NTIyfDA&ixlib=rb-4.1.0&q=85",
+        "name": "Silver Audi"
+      },
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/4d010a82-8dcf-493f-a586-70fbfea2820f/images/dfe4c75cfeef806cc9f9ff6b7b034b91173f2e882415e297eb7c06622545527d.png",
+        "name": "Modern Electric SUV on Coastal Road"
+      }
+    ],
+    "detail_shots": [
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/4d010a82-8dcf-493f-a586-70fbfea2820f/images/fd26cf4809c3f38768c55ddae30e139fab08be1bb27b1f50c87c4fb18ad6e939.png",
+        "description": "Interior dashboard view"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1765785900629-3ba71564c9af?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBjYXJ8ZW58MHx8fHwxNzc1Mjk2NTIyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "BMW Grille Detail"
+      },
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/4d010a82-8dcf-493f-a586-70fbfea2820f/images/9e933d737e096e4f928a159f44fc681f8c5bdc8805a224b8c5d50cc9a3daa6f4.png",
+        "description": "Alloy wheel close up"
+      }
+    ],
+    "user_profiles": [
+      {
+        "url": "https://images.unsplash.com/photo-1629507208649-70919ca33793?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwxfHxidXNpbmVzcyUyMHBvcnRyYWl0JTIwcHJvZmVzc2lvbmFsfGVufDB8fHx8MTc3NTI5NjU0MXww&ixlib=rb-4.1.0&q=85",
+        "name": "Dealer 1"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1629507313712-f21468afdf2e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwyfHxidXNpbmVzcyUyMHBvcnRyYWl0JTIwcHJvZmVzc2lvbmFsfGVufDB8fHx8MTc3NTI5NjU0MXww&ixlib=rb-4.1.0&q=85",
+        "name": "Dealer 2"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "NEVER use Inter, Roboto, or generic fonts for Headings. Use Cabinet Grotesk (provided in import_url) for headings and Satoshi for body.",
+    "Do NOT use a completely transparent header. Use the defined glassmorphism class.",
+    "Images MUST NOT be stretched. Use object-cover and aspect-[16/9] or similar for car thumbnails.",
+    "Use Phosphor icons. e.g., yarn add @phosphor-icons/react",
+    "Car listing cards must be flat with 1px borders, no heavy shadows until hovered.",
+    "Implement Advanced Filters with 'Chips' for active filters, progressive disclosure for deep vehicle specs, and auto-apply behavior.",
+    "Always use 'data-testid' on buttons, links, and forms.",
+    "For the hero overlay, use a subtle gradient (from-black/70 to-transparent) on the text side, leaving the car image clearly visible.",
+    "Do not invent fake images or use placeholder services. Use ONLY the URLs provided in the media object."
+  ]
+}
